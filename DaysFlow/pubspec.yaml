@@ -1,0 +1,31 @@
+name: daysflow
+description: "DayFlow: Offline-first Android daily planner and performance tracker."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.8.1
+  shared_preferences: ^2.5.4
+  flutter_local_notifications: ^17.2.4
+  timezone: ^0.9.4
+  intl: ^0.20.2
+  path: ^1.9.0
+  path_provider: ^2.1.5
+  package_info_plus: ^10.1.0
+
+  material_ui: any
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
