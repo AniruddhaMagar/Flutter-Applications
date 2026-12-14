@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Audit Log · PolicyGuard{% endblock %}
+{% block page_title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-intro"><div><p>Review all create, edit, clone, and delete actions performed on roles.</p></div></div>
+<div class="panel">
+  <div class="panel-heading"><div><h3>Activity log</h3><p>{{ logs|length }} action(s) recorded</p></div><span class="mini-label">AUDIT TRAIL</span></div>
+  <div class="table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Details</th><th>User</th></tr></thead><tbody>
+  {% for log in logs %}
+  <tr><td>{{ log.created_at }}</td><td><span class="badge {{ log.action.lower() }}">{{ log.action }}</span></td><td>{{ log.details or '—' }}</td><td>{{ log.user_id or '—' }}</td></tr>
+  {% endfor %}
+  </tbody></table></div>
+</div>
+{% if not logs %}
+<div class="notice"><strong>No activity recorded yet.</strong> Actions will appear here once you log in and start managing roles.</div>
+{% endif %}
+{% endblock %}

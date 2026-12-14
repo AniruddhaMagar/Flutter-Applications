@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Policy Analysis · PolicyGuard{% endblock %}
+{% block page_title %}Policy analysis{% endblock %}
+{% block content %}
+<div class="analysis-hero"><div><span class="eyebrow">RULE-BASED REVIEW</span><h2>Access policy findings</h2><p>Analysis is generated from the roles and permissions currently saved in your local database.</p></div><a class="button button-white" href="{{ url_for('report_csv') }}">↓ Export CSV report</a></div>
+<section class="stats-grid compact-stats">
+  <div class="stat-card"><div class="stat-top"><span>Critical</span><span class="severity-mark critical">!</span></div><div class="stat-number">{{ counts.Critical }}</div><div class="stat-foot">Review immediately</div></div>
+  <div class="stat-card"><div class="stat-top"><span>High</span><span class="severity-mark high">!</span></div><div class="stat-number">{{ counts.High }}</div><div class="stat-foot">Prioritize remediation</div></div>
+  <div class="stat-card"><div class="stat-top"><span>Medium</span><span class="severity-mark medium">i</span></div><div class="stat-number">{{ counts.Medium }}</div><div class="stat-foot">Review when possible</div></div>
+  <div class="stat-card"><div class="stat-top"><span>Roles analyzed</span><span class="stat-icon green">✓</span></div><div class="stat-number">{{ roles|length }}</div><div class="stat-foot">Current policy catalogue</div></div>
+</section>
+<div class="panel">
+  <div class="panel-heading"><div><h3>Findings and recommendations</h3><p>{{ findings|length }} finding(s) identified by the built-in rule set</p></div><span class="mini-label">LATEST RUN</span></div>
+  {% if findings %}
+  <div class="analysis-list">
+    {% for f in findings %}
+    <article class="analysis-item"><div class="analysis-top"><div class="analysis-title"><span class="severity-mark {{ f.severity|lower }}">{{ "!" if f.severity in ["Critical","High"] else "i" }}</span><div><h4>{{ f.title }}</h4><span class="affected-role">Affected role: <strong>{{ f.role }}</strong></span></div></div><span class="badge {{ f.severity|lower }}">{{ f.severity }} risk</span></div><p>{{ f.detail }}</p><div class="recommendation"><span>↗</span><div><strong>Recommended action</strong><p>{{ f.recommendation }}</p></div></div></article>
+    {% endfor %}
+  </div>
+  {% else %}<div class="empty-state"><div class="empty-check">✓</div><h3>No policy findings</h3><p>No issues were detected by the current rule set. This does not guarantee that every policy is secure.</p></div>{% endif %}
+</div>
+<div class="notice"><strong>Important:</strong> This is a teaching prototype using simple, predefined heuristics. Findings are recommendations for human review, not proof of a vulnerability or a compliance certification.</div>
+{% endblock %}

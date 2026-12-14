@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Clone' if is_clone else ('Edit' if role else 'Create') }} Role · PolicyGuard{% endblock %}
+{% block page_title %}{{ 'Clone role' if is_clone else ('Edit role' if role else 'Create a role') }}{% endblock %}
+{% block content %}
+<div class="form-layout">
+  <form class="panel role-form" method="post">
+    <div class="panel-heading"><div><h3>Role details</h3><p>Name the role and choose the permissions it requires.</p></div></div>
+    <label for="name">Role name <span class="required">*</span></label>
+    <input id="name" name="name" maxlength="80" required value="{{ role.name if role else '' }}" placeholder="e.g. Support Specialist">
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="3" maxlength="240" placeholder="What responsibilities does this role have?">{{ role.description if role else '' }}</textarea>
+    <div class="permission-heading"><div><h4>Assign permissions</h4><p>Select only what this role needs.</p></div><span id="selected-count" class="count-pill">0 selected</span></div>
+    <div class="permission-options">
+      {% for key, label, risk in permissions %}
+      <label class="permission-option"><input type="checkbox" name="permissions" value="{{ key }}" {% if role and key in role.permissions %}checked{% endif %}><span class="checkmark"></span><span class="permission-copy"><strong>{{ key }}</strong><small>{{ label }}</small></span><span class="risk-tag {{ risk|lower }}">{{ risk }}</span></label>
+      {% endfor %}
+    </div>
+    <div class="form-actions"><a class="button button-outline" href="{{ url_for('role_list') }}">Cancel</a><button class="button button-primary" type="submit">{{ 'Save changes' if role else 'Create role' }}</button></div>
+  </form>
+  <aside class="panel tip-panel"><div class="tip-icon">✦</div><h3>Principle of least privilege</h3><p>Give each role only the access needed to perform its job. Avoid combining powerful administrative permissions with everyday work.</p><div class="tip-divider"></div><strong>Review before saving</strong><ul><li>Does the role need every selected permission?</li><li>Can a sensitive task be assigned to a separate role?</li><li>Should destructive actions require independent approval?</li></ul></aside>
+</div>
+<script>
+const boxes = document.querySelectorAll('input[name="permissions"]');
+const count = document.getElementById('selected-count');
+function updateCount(){ count.textContent = [...boxes].filter(b=>b.checked).length + ' selected'; }
+boxes.forEach(b=>b.addEventListener('change', updateCount)); updateCount();
+</script>
+{% endblock %}

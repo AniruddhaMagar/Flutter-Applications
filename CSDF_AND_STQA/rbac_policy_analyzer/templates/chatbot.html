@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Chatbot · PolicyGuard{% endblock %}
+{% block page_title %}RBAC Chatbot{% endblock %}
+{% block content %}
+<div class="page-intro"><div><p>Ask me about roles, permissions, audit log, or analysis findings. I only answer questions related to this website.</p></div></div>
+<div class="panel">
+  <div class="panel-heading"><div><h3>Assistant</h3><p>Type a question below to query your RBAC policy data.</p></div></div>
+  <div class="chat-container">
+    <div class="chat-messages" id="chatMessages">
+      <div class="message bot"><div class="message-bubble">Hello! I'm the RBAC Policy Analyzer assistant. Ask me things like:<br><br>
+        • <em>"Which roles have delete permission?"</em><br>
+        • <em>"List all roles"</em><br>
+        • <em>"What are the permissions of Administrator?"</em><br>
+        • <em>"Show audit log"</em><br>
+        • <em>"How many roles?"</em><br>
+        • <em>"Analysis summary"</em></div></div>
+    </div>
+    <div class="chat-suggestions" id="chatSuggestions">
+      <button type="button" class="chat-chip" data-question="List all roles">List all roles</button>
+      <button type="button" class="chat-chip" data-question="Which roles have read permission?">Roles with read</button>
+      <button type="button" class="chat-chip" data-question="Which roles have delete permission?">Roles with delete</button>
+      <button type="button" class="chat-chip" data-question="What are the permissions of Administrator?">Administrator permissions</button>
+      <button type="button" class="chat-chip" data-question="Show audit log">Show audit log</button>
+      <button type="button" class="chat-chip" data-question="How many roles?">How many roles?</button>
+      <button type="button" class="chat-chip" data-question="Analysis summary">Analysis summary</button>
+    </div>
+    <div class="chat-input">
+      <input type="text" id="chatInput" placeholder="Ask a question about roles, permissions, or audit log..." autocomplete="off">
+      <button id="chatSend">Send</button>
+    </div>
+  </div>
+</div>
+<script>
+const input = document.getElementById('chatInput');
+const sendBtn = document.getElementById('chatSend');
+const messages = document.getElementById('chatMessages');
+
+function addMessage(text, type, data) {
+  const div = document.createElement('div');
+  div.className = 'message ' + type;
+  const bubble = document.createElement('div');
+  bubble.className = 'message-bubble';
+
+  if (type === 'bot') {
+    if (data && data.type === 'table') {
+      bubble.innerHTML = '<strong>' + escapeHtml(data.title || 'Result') + '</strong>';
+      if (data.message) bubble.innerHTML += '<p style="margin:6px 0;color:#78849a;font-size:11px;">' + escapeHtml(data.message) + '</p>';
+      const table = document.createElement('table');
+      table.style.width = '100%';
+      table.style.borderCollapse = 'collapse';
+      table.style.marginTop = '8px';
+      const thead = document.createElement('thead');
+      const trHead = document.createElement('tr');
+      data.columns.forEach(col => {
+        const th = document.createElement('th');
+        th.textContent = col;
+        th.style = 'background:#fafbfe;padding:8px 10px;border:1px solid #eef1f6;font-size:10px;text-transform:uppercase;color:#98a2b3;text-align:left';
+        trHead.appendChild(th);
+      });
+      thead.appendChild(trHead);
+      table.appendChild(thead);
+      const tbody = document.createElement('tbody');
+      data.rows.forEach(row => {
+        const tr = document.createElement('tr');
+        row.forEach(cell => {
+          const td = document.createElement('td');
+          td.textContent = cell;
+          td.style = 'padding:8px 10px;border:1px solid #eef1f6;font-size:11px;vertical-align:top';
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      bubble.appendChild(table);
+      if (data.count !== undefined) {
+        bubble.innerHTML += '<p style="margin-top:8px;color:#78849a;font-size:11px;"><strong>Count:</strong> ' + data.count + '</p>';
+      }
+    } else if (data && data.type === 'error') {
+      bubble.style = 'color:#bf4557;background:#fff0f2;padding:10px;border-radius:6px';
+      bubble.textContent = data.message;
+    } else {
+      bubble.textContent = data && data.message ? data.message : text;
+    }
+  } else {
+    bubble.textContent = text;
+  }
+
+  div.appendChild(bubble);
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+async function send(presetQuestion) {
+  const q = (typeof presetQuestion === 'string' ? presetQuestion : input.value).trim();
+  if (!q) return;
+  addMessage(q, 'user');
+  if (typeof presetQuestion !== 'string') {
+    input.value = '';
+  }
+  try {
+    const res = await fetch('/chatbot', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({question: q}),
+    });
+    const data = await res.json();
+    addMessage('', 'bot', data);
+  } catch (e) {
+    addMessage('Sorry, something went wrong.', 'bot', {type: 'error', message: 'Unable to reach the server.'});
+  }
+}
+
+document.querySelectorAll('.chat-chip').forEach(btn => {
+  btn.addEventListener('click', () => send(btn.dataset.question));
+});
+
+sendBtn.addEventListener('click', () => send());
+input.addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') send();
+});
+</script>
+<style>
+.chat-container{display:flex;flex-direction:column;height:520px}
+.chat-messages{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--line);border-radius:10px}
+.message{display:flex;flex-direction:column}
+.message.bot{align-self:flex-start}
+.message.user{align-self:flex-end}
+.message-bubble{max-width:85%;padding:10px 14px;border-radius:10px;font-size:12px;line-height:1.5;white-space:pre-wrap}
+.message.bot .message-bubble{background:#f7f8fc;color:var(--ink);border:1px solid #eef1f6;border-bottom-left-radius:2px}
+.message.user .message-bubble{background:var(--purple);color:#fff;border-bottom-right-radius:2px}
+.chat-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chat-chip{padding:6px 11px;border:1px solid #dfe4ef;border-radius:999px;background:#f7f8fc;color:var(--ink);font:600 11px 'DM Sans',sans-serif;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.chat-chip:hover{background:var(--purple);border-color:var(--purple);color:#fff}
+.chat-input{display:flex;gap:8px;margin-top:10px;border-top:1px solid var(--line);padding-top:12px}
+.chat-input input{flex:1;padding:10px 12px;border:1px solid #e0e5ef;border-radius:8px;font:12px 'DM Sans',sans-serif}
+.chat-input button{padding:10px 16px;border:none;border-radius:8px;background:var(--purple);color:#fff;font:700 12px 'DM Sans',sans-serif;cursor:pointer}
+.chat-input button:hover{background:#5248c8}
+@media(max-width:760px){.chat-container{height:420px}}
+</style>
+{% endblock %}

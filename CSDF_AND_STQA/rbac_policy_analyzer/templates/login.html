@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Login · PolicyGuard{% endblock %}
+{% block page_title %}Login{% endblock %}
+{% block content %}
+<div class="form-layout">
+  <form class="panel role-form" method="post">
+    <div class="panel-heading"><div><h3>Sign in</h3><p>Enter your credentials to access the RBAC Policy Analyzer.</p></div></div>
+    <label for="username">Username <span class="required">*</span></label>
+    <input id="username" name="username" maxlength="80" required placeholder="e.g. admin">
+    <label for="password">Password <span class="required">*</span></label>
+    <input id="password" name="password" type="password" required placeholder="••••••••">
+    <div class="form-actions"><a class="button button-outline" href="{{ url_for('dashboard') }}">Cancel</a><button class="button button-primary" type="submit">Sign in</button></div>
+  </form>
+</div>
+{% endblock %}

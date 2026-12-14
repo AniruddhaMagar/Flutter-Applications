@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}RBAC Policy Analyzer{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('dashboard') }}">
+      <span class="brand-icon">R</span>
+      <span>Policy<span class="brand-light">Guard</span><small>RBAC ANALYZER</small></span>
+    </a>
+    <div class="nav-label">WORKSPACE</div>
+    <nav>
+      <a class="{% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}"><span>▦</span> Overview</a>
+      <a class="{% if request.endpoint in ['role_list','create_role','edit_role'] %}active{% endif %}" href="{{ url_for('role_list') }}"><span>♙</span> Roles & permissions</a>
+      <a class="{% if request.endpoint == 'analyze' %}active{% endif %}" href="{{ url_for('analyze') }}"><span>◈</span> Policy analysis</a>
+      <a class="{% if request.endpoint == 'about' %}active{% endif %}" href="{{ url_for('about') }}"><span>ⓘ</span> About project</a>
+      {% if session.get("user_id") %}
+      <a class="{% if request.endpoint == 'audit_log' %}active{% endif %}" href="{{ url_for('audit_log') }}"><span>📋</span> Audit log</a>
+      <a class="{% if request.endpoint == 'logout' %}active{% endif %}" href="{{ url_for('logout') }}"><span>⎌</span> Logout ({{ session.username }})</a>
+      {% else %}
+      <a class="{% if request.endpoint == 'login' %}active{% endif %}" href="{{ url_for('login') }}"><span>↪</span> Login</a>
+      {% endif %}
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="status-dot"></div>
+      <div><strong>Local demo environment</strong><small>Sample data · SQLite</small></div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div><span class="eyebrow">SECURITY WORKSPACE</span><h1>{% block page_title %}Overview{% endblock %}</h1></div>
+      <a class="button button-primary" href="{{ url_for('analyze') }}">Run policy analysis <span>→</span></a>
+    </header>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+    <footer>PolicyGuard <span>•</span> RBAC Policy Analyzer <span>•</span> Educational prototype</footer>
+  </main>
+  {% if session.get("user_id") %}
+  <button type="button" id="chatLauncher" class="chat-launcher" aria-label="Open RBAC Chatbot" title="RBAC Chatbot">💬</button>
+  <section id="chatWidget" class="chat-widget" aria-hidden="true">
+    <div class="chat-widget-header">
+      <div>
+        <strong>RBAC Assistant</strong>
+        <small>Ask about roles, permissions &amp; logs</small>
+      </div>
+      <button type="button" id="chatClose" class="chat-widget-close" aria-label="Close chat">×</button>
+    </div>
+    <div class="chat-widget-messages" id="widgetMessages">
+      <div class="cw-msg bot">
+        <div class="cw-bubble">Hi! Tap a quick question below or type your own.</div>
+      </div>
+    </div>
+    <div class="chat-widget-chips">
+      <button type="button" class="cw-chip" data-question="List all roles">List all roles</button>
+      <button type="button" class="cw-chip" data-question="Which roles have read permission?">Roles with read</button>
+      <button type="button" class="cw-chip" data-question="Which roles have delete permission?">Roles with delete</button>
+      <button type="button" class="cw-chip" data-question="What are the permissions of Administrator?">Admin permissions</button>
+      <button type="button" class="cw-chip" data-question="Show audit log">Audit log</button>
+      <button type="button" class="cw-chip" data-question="How many roles?">How many roles?</button>
+      <button type="button" class="cw-chip" data-question="Analysis summary">Analysis summary</button>
+    </div>
+    <div class="chat-widget-input">
+      <input type="text" id="widgetInput" placeholder="Ask a question..." autocomplete="off">
+      <button type="button" id="widgetSend">Send</button>
+    </div>
+  </section>
+  <style>
+  .chat-launcher{position:fixed;right:24px;bottom:24px;width:52px;height:52px;border-radius:50%;border:0;background:var(--purple);color:#fff;font-size:22px;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 25px rgba(98,88,223,.38);z-index:50;transition:transform .15s,background .15s}
+  .chat-launcher:hover{transform:translateY(-2px);background:#5248c8}
+  .chat-widget{position:fixed;right:24px;bottom:88px;width:380px;max-width:calc(100vw - 32px);height:500px;max-height:calc(100vh - 110px);background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 45px rgba(23,36,58,.18);display:none;flex-direction:column;overflow:hidden;z-index:50}
+  .chat-widget.open{display:flex}
+  .chat-widget-header{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;background:linear-gradient(120deg,#282c65,#6258df);color:#fff}
+  .chat-widget-header strong{display:block;font:800 13px Manrope,sans-serif}
+  .chat-widget-header small{display:block;font-size:10px;color:#d7d5ff;margin-top:2px}
+  .chat-widget-close{border:0;background:rgba(255,255,255,.16);color:#fff;width:28px;height:28px;border-radius:8px;font-size:18px;line-height:1;cursor:pointer}
+  .chat-widget-close:hover{background:rgba(255,255,255,.28)}
+  .chat-widget-messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#fafbfe}
+  .cw-msg{display:flex;flex-direction:column}
+  .cw-msg.bot{align-self:flex-start;max-width:92%}
+  .cw-msg.user{align-self:flex-end;max-width:85%}
+  .cw-bubble{padding:9px 12px;border-radius:10px;font-size:12px;line-height:1.45;white-space:pre-wrap;overflow-x:auto}
+  .cw-msg.bot .cw-bubble{background:#fff;color:var(--ink);border:1px solid #e8edf4;border-bottom-left-radius:2px}
+  .cw-msg.user .cw-bubble{background:var(--purple);color:#fff;border-bottom-right-radius:2px}
+  .cw-bubble table{width:100%;border-collapse:collapse;margin-top:8px}
+  .cw-bubble th{background:#f7f8fc;padding:6px 8px;border:1px solid #eef1f6;font-size:9px;text-transform:uppercase;color:#8a95a8;text-align:left}
+  .cw-bubble td{padding:6px 8px;border:1px solid #eef1f6;font-size:11px;vertical-align:top}
+  .chat-widget-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-top:1px solid var(--line);background:#fff}
+  .cw-chip{padding:5px 9px;border:1px solid #dfe4ef;border-radius:999px;background:#f7f8fc;color:var(--ink);font:600 10px 'DM Sans',sans-serif;cursor:pointer;transition:.15s}
+  .cw-chip:hover{background:var(--purple);border-color:var(--purple);color:#fff}
+  .chat-widget-input{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:#fff}
+  .chat-widget-input input{flex:1;padding:9px 11px;border:1px solid #e0e5ef;border-radius:8px;font:12px 'DM Sans',sans-serif;outline:none}
+  .chat-widget-input input:focus{border-color:var(--purple)}
+  .chat-widget-input button{padding:9px 14px;border:0;border-radius:8px;background:var(--purple);color:#fff;font:700 12px 'DM Sans',sans-serif;cursor:pointer}
+  .chat-widget-input button:hover{background:#5248c8}
+  </style>
+  <script>
+  (function() {
+    const launcher = document.getElementById('chatLauncher');
+    const widget = document.getElementById('chatWidget');
+    const closeBtn = document.getElementById('chatClose');
+    const messages = document.getElementById('widgetMessages');
+    const input = document.getElementById('widgetInput');
+    const sendBtn = document.getElementById('widgetSend');
+    if (!launcher || !widget) return;
+
+    function toggleWidget(force) {
+      const open = typeof force === 'boolean' ? force : !widget.classList.contains('open');
+      widget.classList.toggle('open', open);
+      widget.setAttribute('aria-hidden', String(!open));
+      if (open) input.focus();
+    }
+
+    launcher.addEventListener('click', () => toggleWidget());
+    closeBtn.addEventListener('click', () => toggleWidget(false));
+
+    function addWidgetMessage(text, type, data) {
+      const div = document.createElement('div');
+      div.className = 'cw-msg ' + type;
+      const bubble = document.createElement('div');
+      bubble.className = 'cw-bubble';
+
+      if (type === 'bot') {
+        if (data && data.type === 'table') {
+          const strong = document.createElement('strong');
+          strong.textContent = data.title || 'Result';
+          bubble.appendChild(strong);
+          if (data.message) {
+            const p = document.createElement('p');
+            p.style.cssText = 'margin:4px 0;color:#78849a;font-size:11px;';
+            p.textContent = data.message;
+            bubble.appendChild(p);
+          }
+          const table = document.createElement('table');
+          const thead = document.createElement('thead');
+          const trHead = document.createElement('tr');
+          (data.columns || []).forEach(col => {
+            const th = document.createElement('th');
+            th.textContent = col;
+            trHead.appendChild(th);
+          });
+          thead.appendChild(trHead);
+          table.appendChild(thead);
+          const tbody = document.createElement('tbody');
+          (data.rows || []).forEach(row => {
+            const tr = document.createElement('tr');
+            row.forEach(cell => {
+              const td = document.createElement('td');
+              td.textContent = cell;
+              tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+          });
+          table.appendChild(tbody);
+          bubble.appendChild(table);
+        } else if (data && data.type === 'error') {
+          bubble.style.cssText = 'color:#bf4557;background:#fff0f2;border-color:#ffd6dc;';
+          bubble.textContent = data.message;
+        } else {
+          bubble.textContent = data && data.message ? data.message : text;
+        }
+      } else {
+        bubble.textContent = text;
+      }
+
+      div.appendChild(bubble);
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function sendWidget(presetQuestion) {
+      const q = (typeof presetQuestion === 'string' ? presetQuestion : input.value).trim();
+      if (!q) return;
+      addWidgetMessage(q, 'user');
+      if (typeof presetQuestion !== 'string') input.value = '';
+      try {
+        const res = await fetch('/chatbot', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({question: q}),
+        });
+        const data = await res.json();
+        addWidgetMessage('', 'bot', data);
+      } catch (e) {
+        addWidgetMessage('', 'bot', {type: 'error', message: 'Unable to reach the server.'});
+      }
+    }
+
+    document.querySelectorAll('.cw-chip').forEach(btn => {
+      btn.addEventListener('click', () => sendWidget(btn.dataset.question));
+    });
+    sendBtn.addEventListener('click', () => sendWidget());
+    input.addEventListener('keypress', e => {
+      if (e.key === 'Enter') sendWidget();
+    });
+  })();
+  </script>
+  {% endif %}
+</body>
+</html>

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Roles & Permissions · PolicyGuard{% endblock %}
+{% block page_title %}Roles & permissions{% endblock %}
+{% block content %}
+<div class="page-intro"><div><p>Define the access each job function needs. Keep permissions limited to legitimate responsibilities.</p></div><a class="button button-primary" href="{{ url_for('create_role') }}">＋ Create role</a></div>
+<div class="panel">
+  <div class="panel-heading"><div><h3>Access roles</h3><p>{{ roles|length }} roles configured in the local database</p></div><span class="mini-label">RBAC CATALOGUE</span></div>
+  <div class="table-wrap"><table><thead><tr><th>Role</th><th>Permissions</th><th>Access summary</th><th>Actions</th></tr></thead><tbody>
+  {% for role in roles %}
+  <tr><td><div class="role-name"><span class="role-avatar">{{ role.name[0]|upper }}</span><div><strong>{{ role.name }}</strong><small>{{ role.description or 'No description provided' }}</small></div></div></td>
+  <td><span class="count-pill">{{ role.permission_count }} permissions</span></td>
+  <td><div class="permission-chips">{% for p in role.permissions[:3] %}<span>{{ p }}</span>{% endfor %}{% if role.permission_count > 3 %}<span>+{{ role.permission_count - 3 }}</span>{% endif %}{% if not role.permissions %}<span class="muted-chip">None assigned</span>{% endif %}</div></td>
+  <td><div class="actions"><a class="small-action" href="{{ url_for('edit_role', role_id=role.id) }}">Edit</a><a class="small-action" href="{{ url_for('clone_role', role_id=role.id) }}">Clone</a><form method="post" action="{{ url_for('delete_role', role_id=role.id) }}" onsubmit="return confirm('Delete this role?')"><button class="small-action danger-action" type="submit">Delete</button></form></div></td></tr>
+  {% endfor %}
+  </tbody></table></div>
+</div>
+<div class="notice"><strong>Note:</strong> This prototype stores role definitions, not real user accounts. Changes affect the analyzer's sample policy catalogue only.</div>
+{% endblock %}
